@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Гримуар Морвенны</title>
+<style>
+  :root {
+    --bg: #0f0d13; --card-bg: #18141e; --border: #3a2d45;
+    --gold: #d4af37; --crimson: #a82039; --text: #eae4dc; --muted: #9a8f9e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
+  body { background: var(--bg); color: var(--text); padding-bottom: 75px; min-height: 100vh; }
+  header {
+    background: #1f1726; padding: 14px 16px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10;
+  }
+  .title { font-size: 16px; font-weight: 700; color: var(--gold); }
+  .stats-bar { display: flex; gap: 6px; font-size: 12px; font-weight: 600; }
+  .stat-pill { background: #231c2b; border: 1px solid var(--border); padding: 4px 8px; border-radius: 20px; }
+  .container { padding: 14px; max-width: 500px; margin: 0 auto; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .act-selector { display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; padding-bottom: 4px; }
+  .act-btn {
+    flex: 1; min-width: 58px; padding: 8px 4px; background: var(--card-bg); border: 1px solid var(--border);
+    color: var(--muted); border-radius: 8px; font-size: 11px; font-weight: 600;
+  }
+  .act-btn.active { border-color: var(--gold); color: var(--gold); background: #261f30; }
+  .game-card {
+    background: var(--card-bg); border: 1.5px solid var(--border); border-radius: 14px;
+    padding: 14px; margin-bottom: 14px;
+  }
+  .game-card.boss { border-color: var(--crimson); background: #261219; }
+  .game-card.anomaly { border-color: #4a69bd; background: #141c33; }
+  .game-card.penalty { border-color: #7f8fa6; border-style: dashed; background: #16161a; }
+  .card-badge { font-size: 11px; text-transform: uppercase; color: var(--gold); font-weight: 700; display: block; margin-bottom: 4px; }
+  .card-title { font-size: 18px; font-weight: 700; margin-bottom: 10px; color: #fff; }
+  .card-img-wrap {
+    width: 100%; aspect-ratio: 16/9; background: #110e16; border: 1px solid var(--border);
+    border-radius: 10px; overflow: hidden; margin-bottom: 12px;
+    display: flex; align-items: center; justify-content: center; flex-direction: column;
+  }
+  #hero-img-area .card-img-wrap { aspect-ratio: 3/4; max-width: 280px; margin: 0 auto 14px; }
+  .game-card.boss .card-img-wrap { aspect-ratio: 1/1; max-width: 320px; margin: 0 auto 12px; }
+  .card-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .img-placeholder { text-align: center; color: var(--muted); font-size: 12px; padding: 10px; }
+  .img-placeholder span { display: block; font-size: 24px; margin-bottom: 4px; }
+  .story-box {
+    font-style: italic; font-size: 13px; line-height: 1.45; color: #cbbec9;
+    background: rgba(0,0,0,0.25); padding: 10px; border-left: 2px solid var(--gold);
+    border-radius: 0 8px 8px 0; margin-bottom: 10px;
+  }
+  .task-box { font-size: 14px; line-height: 1.45; margin-bottom: 10px; }
+  .reward-tag {
+    display: inline-block; background: rgba(212, 175, 55, 0.15); border: 1px solid rgba(212, 175, 55, 0.4);
+    color: var(--gold); font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 6px; margin-bottom: 12px;
+  }
+  .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .btn {
+    width: 100%; padding: 12px; border: none; border-radius: 10px; font-size: 14px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-primary { background: var(--crimson); color: #fff; }
+  .btn-gold { background: var(--gold); color: #120e16; }
+  .btn-indigo { background: #26345c; color: #dce4ff; border: 1px solid #4a69bd; }
+  .btn-dark { background: #241e2c; color: var(--text); border: 1px solid var(--border); }
+  .btn-danger { background: #2b161b; color: #ff768e; border: 1px solid #6e2635; }
+  .btn-sm { padding: 9px; font-size: 12px; }
+  .dice-box {
+    display: flex; align-items: center; justify-content: space-between; background: #111626;
+    border: 1px solid #4a69bd; padding: 10px 14px; border-radius: 10px; margin-top: 10px;
+  }
+  .dice-val {
+    width: 42px; height: 42px; background: var(--gold); color: #110e16; font-size: 22px; font-weight: 900;
+    border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  }
+  .section-title { font-size: 14px; font-weight: 700; color: var(--gold); margin: 14px 0 8px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+  .stickers-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+  .sticker-item { display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; }
+  .sticker-slot {
+    width: 100%; aspect-ratio: 1/1; border-radius: 50%; border: 1.5px dashed var(--border); background: #14101a;
+    display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden;
+  }
+  .sticker-slot.owned { border: 2px solid var(--gold); box-shadow: 0 0 10px rgba(212,175,55,0.25); }
+  .sticker-slot.used { opacity: 0.45; border-style: solid; border-color: var(--muted); }
+  .sticker-slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .sticker-lock { font-size: 16px; color: var(--muted); }
+  .sticker-name { font-size: 10px; font-weight: 600; text-align: center; line-height: 1.2; color: var(--text); word-break: break-word; }
+  .sticker-item.locked .sticker-name { color: var(--muted); }
+  .chests-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .chest-card {
+    background: #14101a; border: 1.5px solid var(--gold); border-radius: 10px;
+    padding: 8px 6px; text-align: center; cursor: pointer;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .chest-card:active { transform: scale(0.97); }
+  .chest-card .card-img-wrap { aspect-ratio: 1/1; margin-bottom: 6px; border-radius: 8px; }
+  .chest-name { font-size: 11px; font-weight: 700; color: var(--gold); margin-bottom: 3px; line-height: 1.2; }
+  .chest-desc { font-size: 9px; color: var(--muted); line-height: 1.2; }
+  .skill-card {
+    background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+    margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .skill-card.unlocked { border-color: var(--gold); background: #221c2b; }
+  .skill-info h4 { font-size: 13px; color: var(--gold); margin-bottom: 2px; }
+  .skill-info p { font-size: 11px; color: var(--muted); }
+  .log-item {
+    background: var(--card-bg); border: 1px solid var(--border); border-left: 3px solid var(--gold);
+    border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; position: relative;
+  }
+  .log-meta { font-size: 10px; color: var(--gold); font-weight: 700; margin-bottom: 3px; }
+  .log-title { font-size: 14px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+  .log-book { font-size: 12px; color: #dcd2e0; background: rgba(0,0,0,0.25); padding: 5px 8px; border-radius: 6px; }
+  .log-del { position: absolute; top: 8px; right: 10px; background: none; border: none; color: var(--muted); font-size: 14px; }
+  .input-dark {
+    width: 100%; background: #110e16; border: 1px solid var(--border); color: var(--text);
+    padding: 10px; border-radius: 8px; font-size: 13px; margin-bottom: 8px;
+  }
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(8, 6, 12, 0.85); z-index: 100;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: #1c1624; border: 1.5px solid var(--gold); border-radius: 14px;
+    padding: 18px; width: 100%; max-width: 380px;
+  }
+  .modal-title { font-size: 16px; font-weight: 700; color: var(--gold); margin-bottom: 8px; }
+  .modal-text { font-size: 13px; line-height: 1.45; color: var(--text); margin-bottom: 14px; white-space: pre-line; }
+  .modal-btns { display: flex; gap: 8px; }
+  #tab-play {
+    position: relative; min-height: calc(100vh - 135px); padding: 12px; margin: -14px;
+    background-size: cover; background-position: center; background-repeat: no-repeat;
+  }
+  #tab-play::before {
+    content: ""; position: absolute; inset: 0; background: rgba(12, 9, 17, 0.25); z-index: 0;
+  }
+  #tab-play > * { position: relative; z-index: 1; }
+  .decks-tray { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+  .deck-pile {
+    background: linear-gradient(145deg, #251b30 0%, #140f1a 100%);
+    border: 1.5px solid var(--gold); border-radius: 10px; padding: 8px 4px; text-align: center;
+    box-shadow: 0 4px 0 #0a070d, 0 6px 12px rgba(0, 0, 0, 0.7); cursor: pointer;
+  }
+  .deck-pile:active { transform: translateY(3px); }
+  .deck-pile span { display: block; font-size: 18px; margin-bottom: 2px; }
+  .deck-pile small { font-size: 9px; font-weight: 700; color: var(--gold); text-transform: uppercase; }
+  @keyframes cardDrawFlip {
+    0% { opacity: 0; transform: perspective(800px) translateY(-45px) scale(0.82) rotateY(90deg); }
+    60% { opacity: 1; transform: perspective(800px) translateY(4px) scale(1.02) rotateY(-8deg); }
+    100% { opacity: 1; transform: perspective(800px) translateY(0) scale(1) rotateY(0deg); }
+  }
+  .card-draw-anim { animation: cardDrawFlip 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  @keyframes diceSpin {
+    0% { transform: rotate(0deg) scale(0.7); }
+    50% { transform: rotate(190deg) scale(1.18); }
+    100% { transform: rotate(360deg) scale(1); }
+  }
+  .dice-spin-anim { animation: diceSpin 0.45s ease-out; }
+  .victory-overlay {
+    position: fixed; inset: 0; background: radial-gradient(circle at center, #2a1220 0%, #09070c 100%);
+    z-index: 150; display: none; overflow-y: auto; padding: 20px 16px;
+  }
+  .victory-overlay.open { display: block; }
+  .victory-card {
+    max-width: 440px; margin: 0 auto; background: #18131f; border: 2px solid var(--gold);
+    border-radius: 16px; padding: 20px; text-align: center;
+  }
+  .victory-crown { font-size: 36px; margin-bottom: 6px; }
+  .victory-title { font-size: 22px; font-weight: 800; color: var(--gold); margin-bottom: 6px; }
+  .victory-sub { font-size: 12px; text-transform: uppercase; color: #ff768e; letter-spacing: 1.5px; margin-bottom: 14px; font-weight: 700; }
+  .victory-stats {
+    display: flex; justify-content: space-around; background: #110e16; border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px; margin: 12px 0; font-size: 12px;
+  }
+  .victory-stats b { display: block; font-size: 16px; color: var(--gold); }
+  .splash-screen {
+    position: fixed; inset: 0; z-index: 200; background: #0c0910;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 44px 20px 36px; text-align: center; overflow: hidden;
+    transition: opacity 0.45s ease, visibility 0.45s ease;
+  }
+  .splash-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .splash-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
+  .splash-vignette {
+    position: absolute; inset: 0; z-index: 1;
+    background: linear-gradient(180deg, rgba(10,8,14,0.88) 0%, rgba(10,8,14,0.2) 45%, rgba(10,8,14,0.92) 100%);
+  }
+  .splash-top, .splash-bottom { position: relative; z-index: 2; }
+  .splash-sub { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #ff768e; font-weight: 700; margin-bottom: 6px; }
+  .splash-title { font-size: 28px; font-weight: 800; color: var(--gold); letter-spacing: 1px; }
+  .splash-desc { font-size: 13px; color: #dcd2e0; margin-bottom: 16px; }
+  nav {
+    position: fixed; bottom: 0; left: 0; right: 0; background: #16121c; border-top: 1px solid var(--border);
+    display: flex; justify-content: space-around; padding: 8px 0 10px; z-index: 20;
+  }
+  .nav-btn { background: none; border: none; color: var(--muted); font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .nav-btn.active { color: var(--gold); font-weight: 700; }
+  .nav-icon { font-size: 18px; }
+</style>
+</head>
+<body>
+<div id="splash-screen" class="splash-screen">
+  <img id="splash-img" class="splash-bg" src="cover.png">
+  <div class="splash-vignette"></div>
+  <div class="splash-top">
+    <div class="splash-sub">ТЁМНОЕ ФЭНТЕЗИ • RPG ДЛЯ РАСКРАСОК</div>
+    <div class="splash-title">ГРИМУАР МОРВЕННЫ</div>
+  </div>
+  <div class="splash-bottom">
+    <div class="splash-desc">Верни краски запечатанным мирам и пробуди кровь Древнего Дракона</div>
+    <button class="btn btn-primary" style="font-size: 16px; padding: 14px;" onclick="enterGrimoire()">🔮 Войти в Гримуар</button>
+  </div>
+</div>
+
+<header>
+  <div class="title">🩸 ГРИМУАР МОРВЕННЫ</div>
+  <div class="stats-bar">
+    <div class="stat-pill">🩸 <span id="blood-count">0</span></div>
+    <div class="stat-pill">⚜️ <span id="marks-count">0</span></div>
+    <div class="stat-pill">📜 <span id="done-count">0</span>/165</div>
+    <div class="stat-pill" id="sound-toggle" style="cursor:pointer;" onclick="toggleSound()">🔊</div>
+  </div>
+</header>
+
+<div class="container">
+  <div id="tab-lore" class="tab-content active">
+    <div class="game-card">
+      <span class="card-badge">ПОЛУКРОВКА ДРАКОНА И ВАМПИРА</span>
+      <div class="card-title">Морвенна, Последняя из Древней Крови</div>
+      <div id="hero-img-area"></div>
+      <div class="story-box" id="lore-intro"></div>
+      <div class="section-title" style="margin-top:12px;">Текущая глава пути</div>
+      <div class="task-box" id="lore-act-text" style="font-size:13px; color:#dcd2e0;"></div>
+      <button class="btn btn-primary" onclick="goToTable()">🔮 Перейти к игровому столу</button>
+      <button id="btn-epilogue" class="btn btn-gold" style="margin-top: 8px; display: none;" onclick="openVictoryScreen()">👑 Перечитать Эпилог Победы</button>
+    </div>
+  </div>
+
+  <div id="tab-play" class="tab-content">
+    <div class="act-selector">
+      <button class="act-btn active" onclick="selectAct(1)">Акт I</button>
+      <button class="act-btn" onclick="selectAct(2)">🔒 Акт II</button>
+      <button class="act-btn" onclick="selectAct(3)">🔒 Акт III</button>
+      <button class="act-btn" onclick="selectAct(4)">🔒 Акт IV</button>
+      <button class="act-btn" onclick="selectAct(5)">🔒 Акт V</button>
+      <button class="act-btn" onclick="selectAct(6)">🔒 Акт VI</button>
+    </div>
+    <div class="decks-tray">
+      <div class="deck-pile" onclick="drawQuestCard()"><span>🔮</span><small>Акт</small></div>
+      <div class="deck-pile" onclick="drawAnomaly()"><span>🎲</span><small>Аномалия</small></div>
+      <div class="deck-pile" onclick="drawAura()"><span>✨</span><small>Аура</small></div>
+      <div class="deck-pile" onclick="drawBossCard()"><span>👹</span><small>Босс</small></div>
+    </div>
+    <div id="merchant-area"></div>
+    <div id="hunter-area"></div>
+    <div id="penalty-area"></div>
+    <div id="active-card-area"></div>
+    <div id="aura-area"></div>
+    <div id="anomaly-area"></div>
+    <button class="btn btn-dark btn-sm" style="border-color: var(--gold); color: var(--gold); margin-top: 6px;" onclick="drawEclipse()">🌘 Затменное Событие (Новая Игра+)</button>
+  </div>
+  <div id="tab-altar" class="tab-content">
+    <div class="section-title">Осколки Печати Света (<span id="seals-count">0</span> / 5)</div>
+    <div class="stickers-grid" id="grid-seals" style="grid-template-columns: repeat(5, 1fr);"></div>
+    <div class="section-title">Спутники-существа (нужно 4 из 8)</div>
+    <div class="stickers-grid" id="grid-companions"></div>
+    <div class="section-title">Древние Артефакты (нужно 4 из 8)</div>
+    <div class="stickers-grid" id="grid-artifacts"></div>
+    <div class="section-title">Эликсиры Древней Крови (нужно 4 из 8)</div>
+    <p style="font-size:11px; color:var(--muted); margin-bottom:8px;">Нажми на полученное зелье, чтобы выпить его ради бонуса.</p>
+    <div class="stickers-grid" id="grid-potions"></div>
+    <div class="game-card" style="margin-top:12px;">
+      <div style="font-size:13px; font-weight:700; color:var(--gold); margin-bottom:4px;">Обмен Знаков Инквизиции</div>
+      <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">3 Знака ⚜️ = 1 случайный недостающий трофей</div>
+      <button class="btn btn-gold btn-sm" onclick="exchangeMarks()">Обменять 3 ⚜️ на трофей</button>
+    </div>
+  </div>
+
+  <div id="tab-log" class="tab-content">
+    <div class="section-title">✍️ Летопись Освобождённых Земель</div>
+    <div class="game-card" style="padding:12px;">
+      <input type="text" id="manual-card" class="input-dark" placeholder="Карта (например: Карта № 5 — Печать)">
+      <input type="text" id="manual-book" class="input-dark" placeholder="Книга и страница (например: Disney Арт, стр. 14)">
+      <button class="btn btn-gold btn-sm" onclick="addManualLog()">➕ Добавить запись вручную</button>
+    </div>
+    <div id="log-list"></div>
+  </div>
+
+  <div id="tab-blood" class="tab-content">
+    <div class="section-title">🦇 Кровь Высшей Вампирши</div>
+    <div id="skills-vampire"></div>
+    <div class="section-title">🐉 Кровь Первородного Дракона</div>
+    <div id="skills-dragon"></div>
+    <div class="section-title">💾 Сохранение прогресса</div>
+    <div class="btn-grid">
+      <button class="btn btn-dark btn-sm" onclick="exportSave()">📤 Скопировать код</button>
+      <button class="btn btn-dark btn-sm" onclick="importSave()">📥 Вставить код</button>
+    </div>
+    <button class="btn btn-danger btn-sm" style="margin-top: 8px;" onclick="resetGame()">🔄 Начать новую игру (сбросить всё)</button>
+  </div>
+</div>
+
+<nav>
+  <button class="nav-btn active" onclick="switchTab('lore', this)"><span class="nav-icon">📖</span>История</button>
+  <button class="nav-btn" onclick="switchTab('play', this)"><span class="nav-icon">🔮</span>Стол</button>
+  <button class="nav-btn" onclick="switchTab('altar', this)"><span class="nav-icon">🏆</span>Алтарь</button>
+  <button class="nav-btn" onclick="switchTab('log', this)"><span class="nav-icon">✍️</span>Летопись</button>
+  <button class="nav-btn" onclick="switchTab('blood', this)"><span class="nav-icon">🩸</span>Кровь</button>
+</nav>
+
+<div id="custom-modal" class="modal-overlay">
+  <div class="modal-box">
+    <div id="m-title" class="modal-title"></div>
+    <div id="m-text" class="modal-text"></div>
+    <input type="text" id="m-input" class="input-dark" style="display:none;">
+    <div class="modal-btns">
+      <button id="m-cancel" class="btn btn-dark btn-sm">Отмена</button>
+      <button id="m-ok" class="btn btn-gold btn-sm">Подтвердить</button>
+    </div>
+  </div>
+</div>
+
+<div id="victory-modal" class="victory-overlay">
+  <div class="victory-card">
+    <div class="victory-crown">👑🐉🦇</div>
+    <div class="victory-sub">ПЕЧАТЬ СВЕТА РАЗРУШЕНА</div>
+    <div class="victory-title">Возрождение Морвенны</div>
+    <div id="victory-img-area" style="max-width: 240px; margin: 0 auto 12px;"></div>
+    <div class="story-box" style="text-align: left;">
+      Последний осколок Печати Света рассыпался золотым пеплом. Древняя кровь Вампира и Дракона слилась воедино, и над освобождёнными землями Гримуара вновь засияли звёзды. Краски вернулись в каждый уголок мира, а Инквизиция Белого Ордена пала. Отныне я — полновластная Императрица Ночи и Пламени!
+    </div>
+    <div class="victory-stats">
+      <div><b id="v-cards">0</b>Карт пройдено</div>
+      <div><b id="v-bosses">0</b>Боссов</div>
+      <div><b id="v-blood">0</b>Капель Крови</div>
+    </div>
+    <button class="btn btn-gold" style="margin-bottom: 8px;" onclick="startNewGamePlus()">🌘 Перейти в Новую Игру+ (Акт VI)</button>
+    <button class="btn btn-dark btn-sm" onclick="closeVictoryScreen()">Продолжить игру</button>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script>
+const AURAS = [
+  { roll: 1, title: 'Кровавое Затмение', task: 'Первым делом закрась на листе все оттенки красного, розового или фиолетового.', rewardType: 'blood', rewardVal: 1, rewardText: '+1 Капля Крови' },
+  { roll: 2, title: 'Пепельный Туман', task: 'Фон (или самый крупный цвет на странице) закрась в самом конце, когда объект готов.', rewardType: 'blood', rewardVal: 1, rewardText: '+1 Капля Крови (и замена 1 оттенка)' },
+  { roll: 3, title: 'Слепой Жребий', task: 'Закрой глаза и ткни в палитру — выпавший символ/цифру закрась самым первым.', rewardType: 'blood', rewardVal: 1, rewardText: '+1 Капля Крови' },
+  { roll: 4, title: 'Зеркальный Разлом', task: 'Крась лист строго сверху вниз (или слева направо), закрывая зоны по очереди.', rewardType: 'mark', rewardVal: 1, rewardText: '+1 Знак Инквизиции' },
+  { roll: 5, title: 'Алхимический Резонанс', task: 'Выбери 2 любых цвета из палитры и закрась их до конца, прежде чем трогать остальные.', rewardType: 'mark', rewardVal: 1, rewardText: '+1 Знак Инквизиции' },
+  { roll: 6, title: 'Благословение Крови', task: 'Полная свобода — никаких ограничений на технику раскрашивания.', rewardType: 'blood', rewardVal: 1, rewardText: '+1 Капля Крови сразу' }
+];
+
+let justDrawn = false;
+let soundEnabled = localStorage.getItem('morvenna_sound') !== 'off';
+let audioCtx = null;
+
+let state = JSON.parse(localStorage.getItem('morvenna_save_v1')) || {
+  act: 1, blood: 0, marks: 0,
+  completedCards: [], defeatedBosses: [],
+  activeCard: null, activeAnomaly: null, diceRoll: null, activeAura: null, activePenalty: null,
+  ownedStickers: [], usedPotions: [], unlockedSkills: [], journal: []
+};
+
+function ensureBonusState() {
+  if (!state.usedActAbilities) state.usedActAbilities = {};
+  if (state.oblivionCharges === undefined) state.oblivionCharges = 0;
+  if (state.basiliskCharges === undefined) state.basiliskCharges = 0;
+  if (state.poisonCharges === undefined) state.poisonCharges = 0;
+  if (state.stormWingUsed === undefined) state.stormWingUsed = false;
+  if (state.doubleNextCard === undefined) state.doubleNextCard = false;
+}
+
+function initAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  localStorage.setItem('morvenna_sound', soundEnabled ? 'on' : 'off');
+  const btn = document.getElementById('sound-toggle');
+  if (btn) btn.innerText = soundEnabled ? '🔊' : '🔇';
+  if (soundEnabled) playSfx('coin');
+}
+
+function playSfx(type) {
+  if (!soundEnabled) return;
+  initAudio();
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+
+  if (type === 'card') {
+    const dur = 0.32;
+    const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1);
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buf;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(1800, now);
+    filter.frequency.linearRampToValueAtTime(3200, now + dur);
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.01, now);
+    gain.gain.linearRampToValueAtTime(0.18, now + 0.09);
+    gain.gain.exponentialRampToValueAtTime(0.005, now + dur);
+    noise.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+    noise.start(now);
+  } else if (type === 'dice') {
+    new Array(0, 0.08, 0.15).forEach(function(delay, idx) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520 + idx * 110, now + delay);
+      osc.frequency.exponentialRampToValueAtTime(180, now + delay + 0.05);
+      gain.gain.setValueAtTime(0.2, now + delay);
+      gain.gain.exponentialRampToValueAtTime(0.005, now + delay + 0.05);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now + delay); osc.stop(now + delay + 0.06);
+    });
+  } else if (type === 'aura') {
+    new Array(523, 659, 784, 1046).forEach(function(freq, idx) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+      gain.gain.setValueAtTime(0.01, now + idx * 0.07);
+      gain.gain.linearRampToValueAtTime(0.15, now + idx * 0.07 + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.002, now + idx * 0.07 + 0.45);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now + idx * 0.07); osc.stop(now + idx * 0.07 + 0.46);
+    });
+  } else if (type === 'boss') {
+    new Array(130, 195).forEach(function(freq, idx) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = idx === 0 ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.65, now + 0.85);
+      gain.gain.setValueAtTime(0.01, now);
+      gain.gain.linearRampToValueAtTime(0.22, now + 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.005, now + 0.85);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.86);
+    });
+  } else if (type === 'coin' || type === 'portal') {
+    const freqs = type === 'portal' ? new Array(220, 330, 440, 660) : new Array(587, 880);
+    freqs.forEach(function(f, idx) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, now + idx * 0.08);
+      gain.gain.setValueAtTime(0.16, now + idx * 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.005, now + idx * 0.08 + 0.35);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now + idx * 0.08); osc.stop(now + idx * 0.08 + 0.36);
+    });
+  } else if (type === 'fail') {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.linearRampToValueAtTime(75, now + 0.35);
+    gain.gain.setValueAtTime(0.16, now);
+    gain.gain.exponentialRampToValueAtTime(0.005, now + 0.35);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.36);
+  }
+}
+
+function loadBgImage(elId, baseName) {
+  const target = document.getElementById(elId);
+  if (!target) return;
+  const exts = ['.png', '.jpg', '.jpeg', '.webp'];
+  let idx = 0;
+  function tryNext() {
+    if (idx >= exts.length) return;
+    const tester = new Image();
+    const url = baseName + exts[idx] + '?v=' + Date.now();
+    tester.onload = function() {
+      if (target.tagName === 'IMG') target.src = url;
+      else target.style.backgroundImage = 'url("' + url + '")';
+    };
+    tester.onerror = function() { idx++; tryNext(); };
+    tester.src = url;
+  }
+  tryNext();
+}
+
+function enterGrimoire() {
+  playSfx('portal');
+  const sp = document.getElementById('splash-screen');
+  if (sp) sp.classList.add('hidden');
+}
+
+function showModal(opts) {
+  const ov = document.getElementById('custom-modal');
+  document.getElementById('m-title').innerText = opts.title || 'Гримуар Морвенны';
+  document.getElementById('m-text').innerText = opts.text || '';
+  const inp = document.getElementById('m-input');
+  const cancelBtn = document.getElementById('m-cancel');
+  const okBtn = document.getElementById('m-ok');
+  inp.style.display = opts.hasInput ? 'block' : 'none';
+  if (opts.hasInput) inp.value = opts.defaultVal || '';
+  cancelBtn.style.display = opts.showCancel ? 'flex' : 'none';
+  okBtn.innerText = opts.okText || 'ОК';
+  ov.classList.add('open');
+  if (opts.hasInput) setTimeout(() => inp.focus(), 50);
+  okBtn.onclick = function() { ov.classList.remove('open'); if (opts.onOk) opts.onOk(inp.value); };
+  cancelBtn.onclick = function() { ov.classList.remove('open'); };
+}
+
+function saveState() {
+  localStorage.setItem('morvenna_save_v1', JSON.stringify(state));
+  updateHeader();
+}
+
+function updateHeader() {
+  document.getElementById('blood-count').innerText = state.blood;
+  document.getElementById('marks-count').innerText = state.marks;
+  document.getElementById('done-count').innerText = state.completedCards.length;
+  if (typeof updateActButtonsUI === 'function') updateActButtonsUI();
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  btn.classList.add('active');
+  if (tab === 'lore') renderLore();
+  if (tab === 'altar') renderAltar();
+  if (tab === 'log') renderLog();
+  if (tab === 'blood') renderSkills();
+}
+
+function goToTable() {
+  const btns = document.querySelectorAll('.nav-btn');
+  switchTab('play', btns[1]);
+}
+
+function getActDoneCount(actNum) {
+  const minId = (actNum - 1) * 30 + 1;
+  const maxId = actNum === 6 ? 165 : actNum * 30;
+  return state.completedCards.filter(id => id >= minId && id <= maxId).length;
+}
+
+function isActUnlocked(actNum) {
+  if (actNum === 1) return true;
+  if (state.ownedStickers && state.ownedStickers.includes('compass')) return true;
+  if (actNum === 6 && state.victoryShown) return true;
+  return getActDoneCount(actNum - 1) >= 5;
+}
+
+function updateActButtonsUI() {
+  const roman = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+  document.querySelectorAll('.act-btn').forEach((btn, idx) => {
+    const num = idx + 1;
+    const unlocked = isActUnlocked(num);
+    btn.classList.toggle('active', num === state.act);
+    btn.style.opacity = unlocked ? '1' : '0.55';
+    btn.innerText = (unlocked ? '' : '🔒 ') + 'Акт ' + roman[idx];
+  });
+}
+
+function selectAct(actNum) {
+  if (!isActUnlocked(actNum)) {
+    const donePrev = getActDoneCount(actNum - 1);
+    showModal({
+      title: '🔒 Путь закрыт',
+      text: 'Чтобы открыть Акт ' + actNum + ', нужно завершить минимум 5 карт в Акте ' + (actNum - 1) + '.\n\nСейчас завершено: ' + donePrev + ' из 5.\n(Также путь открывает артефакт «Костяной Компас»).'
+    });
+    return;
+  }
+  state.act = actNum;
+  updateActButtonsUI();
+  saveState(); renderLore(); renderPlayArea();
+}
+
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.innerText = text;
+  return node;
+}
+
+function makeImgBox(baseName, icon) {
+  const wrap = el('div', 'card-img-wrap');
+  const img = document.createElement('img');
+  const ph = el('div', 'img-placeholder');
+  ph.appendChild(el('span', '', icon));
+  ph.appendChild(document.createTextNode(baseName + '.png'));
+  ph.style.display = 'none';
+  const exts = ['.png', '.jpg', '.jpeg', '.webp'];
+  let idx = 0;
+  img.src = baseName + exts[idx] + '?v=' + Date.now();
+  img.onerror = function() {
+    idx++;
+    if (idx < exts.length) this.src = baseName + exts[idx] + '?v=' + Date.now();
+    else { this.style.display = 'none'; ph.style.display = 'block'; }
+  };
+  wrap.appendChild(img); wrap.appendChild(ph);
+  return wrap;
+}
+function drawQuestCard() {
+  if (typeof GAME_DATA === 'undefined') { showModal({ text: 'Не найден файл data.js!' }); return; }
+  if (state.activePenalty) { showModal({ text: 'Сначала выполни Штрафную карту!' }); return; }
+  if (!isActUnlocked(state.act)) { selectAct(state.act); return; }
+  let pool = [];
+  if (state.act === 6) {
+    if (!GAME_DATA.act6) { showModal({ text: 'Блок act6 не найден в data.js!' }); return; }
+    pool = GAME_DATA.act6.filter(q => !state.completedCards.includes(q.id));
+  } else {
+    const minId = (state.act - 1) * 30 + 1, maxId = state.act * 30;
+    pool = GAME_DATA.quests.filter(q => q.id >= minId && q.id <= maxId && !state.completedCards.includes(q.id));
+  }
+  if (!pool.length) { showModal({ text: 'Все карты этого Акта пройдены!' }); return; }
+  state.activeCard = { type: 'quest', data: pool[Math.floor(Math.random() * pool.length)] };
+  state.activeAnomaly = null; state.diceRoll = null; state.activeAura = null;
+  justDrawn = true;
+  spawnHunterChance();
+  playSfx('card');
+  saveState(); renderPlayArea();
+}
+
+function drawBossCard() {
+  if (typeof GAME_DATA === 'undefined') { showModal({ text: 'Не найден файл data.js!' }); return; }
+  if (state.activePenalty) { showModal({ text: 'Сначала выполни Штрафную карту!' }); return; }
+  const pool = GAME_DATA.bosses.filter(b => !state.defeatedBosses.includes(b.id));
+  if (!pool.length) { showModal({ text: 'Все Боссы повержены!' }); return; }
+  state.activeCard = { type: 'boss', data: pool[Math.floor(Math.random() * pool.length)] };
+  state.activeAnomaly = null; state.diceRoll = null; state.activeAura = null;
+  justDrawn = true;
+  playSfx('boss');
+  saveState(); renderPlayArea();
+}
+
+function drawAura() {
+  if (!state.activeCard) { showModal({ text: 'Сначала вытяни карту Акта или Босса!' }); return; }
+  state.activeAura = AURAS[Math.floor(Math.random() * AURAS.length)];
+  justDrawn = true;
+  playSfx('aura');
+  saveState(); renderPlayArea();
+}
+
+function drawAnomaly() {
+  if (!state.activeCard) { showModal({ text: 'Сначала вытяни карту Акта или Босса!' }); return; }
+  state.activeAnomaly = GAME_DATA.anomalies[Math.floor(Math.random() * GAME_DATA.anomalies.length)];
+  state.diceRoll = Math.floor(Math.random() * 6) + 1;
+  justDrawn = true;
+  playSfx('dice');
+  saveState(); renderPlayArea();
+}
+
+function drawEclipse() {
+  if (typeof GAME_DATA === 'undefined' || !GAME_DATA.eclipses) { showModal({ text: 'Блок eclipses не найден!' }); return; }
+  const ev = GAME_DATA.eclipses[Math.floor(Math.random() * GAME_DATA.eclipses.length)];
+  showModal({
+    title: '🌘 Затмение • ' + ev.code + ': ' + ev.title,
+    text: '🦇 ПУТЬ ВАМПИРА:\n' + ev.vamp + '\n\n🐉 ПУТЬ ДРАКОНА:\n' + ev.drag,
+    showCancel: true, okText: '🐉 Выбрать Дракона',
+    onOk: function() {
+      state.activeAnomaly = { code: ev.code + ' (Дракон)', title: ev.title, task: ev.drag, imgPrefix: 'eclipse_' + ev.id, rewardType: 'blood', rewardVal: 1, rewardText: 'Бонус пути Дракона' };
+      state.diceRoll = '🐉'; justDrawn = true; playSfx('dice');
+      saveState(); renderPlayArea();
+    }
+  });
+  document.getElementById('m-cancel').innerText = '🦇 Выбрать Вампира';
+  document.getElementById('m-cancel').onclick = function() {
+    document.getElementById('custom-modal').classList.remove('open');
+    state.activeAnomaly = { code: ev.code + ' (Вампир)', title: ev.title, task: ev.vamp, imgPrefix: 'eclipse_' + ev.id, rewardType: 'mark', rewardVal: 1, rewardText: 'Бонус пути Вампира' };
+    state.diceRoll = '🦇'; justDrawn = true; playSfx('dice');
+    saveState(); renderPlayArea();
+  };
+}
+
+function useFreeSkip(reasonKey, label) {
+  ensureBonusState();
+  if (reasonKey === 'nox') state.usedActAbilities['nox_' + state.act] = true;
+  if (reasonKey === 'v2') state.usedActAbilities['v2_' + state.act] = true;
+  if (reasonKey === 'oblivion') state.oblivionCharges = Math.max(0, state.oblivionCharges - 1);
+  if (reasonKey === 'd3') state.stormWingUsed = true;
+  const wasBoss = state.activeCard && state.activeCard.type === 'boss';
+  state.activeCard = null; state.activeAnomaly = null; state.diceRoll = null; state.activeAura = null;
+  saveState();
+  if (wasBoss) {
+    renderPlayArea();
+    showModal({ title: label, text: 'Страж Печати пропущен без боя и штрафа!' });
+  } else {
+    drawQuestCard();
+    showModal({ title: label, text: 'Карта заменена без штрафа!' });
+  }
+}
+
+function useBasiliskFinish() { ensureBonusState(); state.basiliskCharges = Math.max(0, state.basiliskCharges - 1); saveState(); completeActiveCard(); }
+function useGrimoireOldArt() { ensureBonusState(); state.usedActAbilities['grimoire_' + state.act] = true; saveState(); completeActiveCard(); }
+function usePoisonDouble() {
+  ensureBonusState(); state.poisonCharges = Math.max(0, state.poisonCharges - 1); state.doubleNextCard = true;
+  saveState(); renderPlayArea();
+  showModal({ title: 'Яд Инквизитора', text: 'Награда за завершение этой карты удвоена (x2 🩸)!' });
+}
+
+function useVexPickThree() {
+  ensureBonusState();
+  let pool = [];
+  if (state.act === 6 && GAME_DATA.act6) {
+    pool = GAME_DATA.act6.filter(q => !state.completedCards.includes(q.id));
+  } else {
+    const minId = (state.act - 1) * 30 + 1, maxId = state.act * 30;
+    pool = GAME_DATA.quests.filter(q => q.id >= minId && q.id <= maxId && !state.completedCards.includes(q.id));
+  }
+  if (pool.length < 2) { showModal({ text: 'В этом Акте осталось слишком мало карт для выбора.' }); return; }
+  state.usedActAbilities['vex_' + state.act] = true; saveState();
+  const shuffled = pool.slice().sort(() => Math.random() - 0.5).slice(0, 3);
+  const ov = document.getElementById('custom-modal');
+  document.getElementById('m-title').innerText = '🐱 Кот Векс: Выбери карту';
+  const txt = document.getElementById('m-text'); txt.innerHTML = '';
+  shuffled.forEach(c => {
+    const b = el('button', 'btn btn-dark btn-sm', '№ ' + c.id + ' • ' + c.title + '\n(' + c.task + ')');
+    b.style.marginBottom = '8px'; b.style.textAlign = 'left'; b.style.height = 'auto'; b.style.whiteSpace = 'normal';
+    b.onclick = function() {
+      ov.classList.remove('open');
+      state.activeCard = { type: 'quest', data: c };
+      state.activeAnomaly = null; state.diceRoll = null; state.activeAura = null; justDrawn = true;
+      saveState(); renderPlayArea();
+    };
+    txt.appendChild(b);
+  });
+  document.getElementById('m-input').style.display = 'none';
+  document.getElementById('m-cancel').style.display = 'none';
+  document.getElementById('m-ok').innerText = 'Оставить текущую';
+  document.getElementById('m-ok').onclick = function() { ov.classList.remove('open'); renderPlayArea(); };
+  ov.classList.add('open');
+}
+
+function useDoubleCardBonus(skillKey) {
+  ensureBonusState();
+  state.usedActAbilities[skillKey + '_' + state.act] = true;
+  let pool = [];
+  if (state.act === 6 && GAME_DATA.act6) {
+    pool = GAME_DATA.act6.filter(q => !state.completedCards.includes(q.id) && q.id !== state.activeCard.data.id);
+  } else {
+    const minId = (state.act - 1) * 30 + 1, maxId = state.act * 30;
+    pool = GAME_DATA.quests.filter(q => q.id >= minId && q.id <= maxId && !state.completedCards.includes(q.id) && q.id !== state.activeCard.data.id);
+  }
+  if (pool.length > 0) {
+    const extra = pool[Math.floor(Math.random() * pool.length)];
+    state.completedCards.push(extra.id);
+    state.blood += (extra.blood || 1);
+  }
+  saveState(); completeActiveCard();
+}
+const HUNTERS = [
+  { id: 'h1', name: 'Следопыт Кассиан', title: 'Охотник за Тенью', desc: 'Он выследил тебя по запаху древней крови. Закрой карту за 72 часа!', rewType: 'both', rewVal: 2, rewText: '+2 🩸 и +1 ⚜️', penTitle: 'Печать Кассиана', penTask: 'На следующей карте оставь все тёмные цвета (чёрный, серый, тёмно-синий) на самый финал!' },
+  { id: 'h2', name: 'Серафима Пепла', title: 'Огненная Ищейка', desc: 'Её пылающий клинок сжигает тени за спиной. Успей закончить лист за 3 дня!', rewType: 'blood', rewVal: 3, rewText: '+3 🩸', penTitle: 'Ожог Серафимы', penTask: 'На следующей карте в первую очередь закрась все тёплые оттенки (красный, оранжевый, жёлтый)!' },
+  { id: 'h3', name: 'Криптограф Малахия', title: 'Хранитель Шифров', desc: 'Он пытается запечатать твои руны. Заверши лист до конца таймера!', rewType: 'mark_poison', rewVal: 2, rewText: '+2 ⚜️ и заряд x2 награды', penTitle: 'Шифр Малахии', penTask: 'На следующей карте закрась все буквы палитры или цифру 0 в самом начале!' },
+  { id: 'h4', name: 'Леди Люсия', title: 'Зеркальный Страж', desc: 'Её щит отражает магию. Срази её скоростью раскрашивания!', rewType: 'blood_potion', rewVal: 2, rewText: '+2 🩸 и случайное Зелье', penTitle: 'Блик Люсии', penTask: 'Следующую карту раскрашивай вслепую — ни разу не глядя в готовый образец!' },
+  { id: 'h5', name: 'Палач Вальтер', title: 'Неумолимый Исповедник', desc: 'Тяжёлые шаги эхом отдаются в залах. Закончи страницу вовремя!', rewType: 'blood', rewVal: 4, rewText: '+4 🩸', penTitle: 'Оковы Вальтера', penTask: 'На следующей карте каждый выбранный цвет закрывай на 100% по всему листу, прежде чем брать новый!' },
+  { id: 'h6', name: 'Ведьмолов Тарквин', title: 'Мастер Капканов', desc: 'Он расставил серебряные силки вокруг стола. Опереди его!', rewType: 'blood_skip', rewVal: 2, rewText: '+2 🩸 и бесплатный сброс карты', penTitle: 'Силки Тарквина', penTask: 'Следующую карту крась строго от внешних краёв и рамок к центру рисунка!' },
+  { id: 'h7', name: 'Мирелла Сумерек', title: 'Снайпер Белого Ордена', desc: 'Её арбалет нацелен в сердце. Закрой лист за 72 часа!', rewType: 'mark_heavy', rewVal: 2, rewText: '+1 🩸 и +2 ⚜️', penTitle: 'Метка Миреллы', penTask: 'На следующей карте сперва закрой все самые мелкие точки и блики, а фон оставь на финал!' },
+  { id: 'h8', name: 'Великий Судья Рафаэль', title: 'Верховный Каратель', desc: 'Сам каратель Ордена вышел на твой след. Докажи свою силу!', rewType: 'trophy', rewVal: 3, rewText: '+3 🩸, +1 ⚜️ и редкий трофей', penTitle: 'Приговор Рафаэля', penTask: 'Следующую карту крась в обратном порядке палитры (от последних букв/цифр к единице)!' }
+];
+
+function spawnHunterChance() {
+  if (state.activeHunter) return;
+  if (!state.seenHunters) state.seenHunters = [];
+  let pool = HUNTERS.filter(h => !state.seenHunters.includes(h.id));
+  if (pool.length === 0) { state.seenHunters = []; pool = HUNTERS.slice(); }
+  if (Math.random() < 0.28) {
+    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    state.seenHunters.push(chosen.id);
+    state.activeHunter = { data: chosen, expiresAt: Date.now() + 72 * 3600 * 1000 };
+    playSfx('boss');
+  }
+}
+
+function checkHunterTimeout() {
+  if (!state.activeHunter) return;
+  if (Date.now() > state.activeHunter.expiresAt) {
+    const h = state.activeHunter.data;
+    state.activeHunter = null;
+    state.activeAura = {
+      roll: '⚔️', title: h.penTitle, task: h.penTask,
+      rewardType: 'blood', rewardVal: 1, rewardText: '+1 🩸 за снятие печати охотника'
+    };
+    saveState();
+    showModal({ title: '⌛ Охотник скрылся в тумане!', text: h.name + ' ушёл, но оставил проклятие «' + h.penTitle + '»:\n\n' + h.penTask });
+  }
+}
+
+function bribeHunter() {
+  if (state.marks < 1) { showModal({ title: 'Не хватает Знаков', text: 'Нужен 1 Знак Инквизиции ⚜️ для откупа.' }); return; }
+  state.marks -= 1; state.activeHunter = null; playSfx('coin');
+  saveState(); renderPlayArea();
+  showModal({ title: '🌑 Откуп тенями', text: 'Ты заплатила 1 ⚜️, и Охотник потерял твой след!' });
+}
+
+function grantHunterReward(h) {
+  ensureBonusState();
+  if (h.rewType === 'both') { state.blood += 2; state.marks += 1; }
+  else if (h.rewType === 'blood') { state.blood += h.rewVal; }
+  else if (h.rewType === 'mark_poison') { state.marks += 2; state.poisonCharges += 1; }
+  else if (h.rewType === 'blood_potion') {
+    state.blood += 2;
+    const missP = GAME_DATA.stickers.potions.filter(s => !state.ownedStickers.includes(s.id));
+    if (missP.length) state.ownedStickers.push(missP[Math.floor(Math.random() * missP.length)].id);
+  } else if (h.rewType === 'blood_skip') { state.blood += 2; state.oblivionCharges += 1; }
+  else if (h.rewType === 'mark_heavy') { state.blood += 1; state.marks += 2; }
+  else if (h.rewType === 'trophy') {
+    state.blood += 3; state.marks += 1;
+    const pool = [].concat(GAME_DATA.stickers.companions, GAME_DATA.stickers.artifacts).filter(s => !state.ownedStickers.includes(s.id));
+    if (pool.length) state.ownedStickers.push(pool[Math.floor(Math.random() * pool.length)].id);
+  }
+}
+function spawnMerchantChance() { if (Math.random() < 0.35) state.merchantActive = true; }
+
+function buyMerchantChest(chestType) {
+  if (state.marks < 2) { showModal({ title: 'Бродячий Алхимик', text: '«Нужно 2 Знака Инквизиции ⚜️!»' }); return; }
+  state.marks -= 2; state.merchantActive = false; playSfx('coin');
+  if (chestType === 'blood') {
+    ensureBonusState(); state.oblivionCharges += 1; state.poisonCharges += 1;
+    saveState(); renderPlayArea();
+    showModal({ title: '🔮 Шкатулка Затмения', text: 'Ты получила +1 бесплатный сброс карты и +1 заряд удвоения награды (x2)!' });
+  } else if (chestType === 'potion') {
+    const missingP = GAME_DATA.stickers.potions.filter(s => !state.ownedStickers.includes(s.id));
+    if (missingP.length > 0) {
+      const chosen = missingP[Math.floor(Math.random() * missingP.length)];
+      state.ownedStickers.push(chosen.id);
+      saveState(); renderPlayArea();
+      showModal({ title: '🧪 Склянка Судьбы', text: 'Получен эликсир: «' + chosen.name + '»! Он уже на Алтаре.' });
+    } else {
+      ensureBonusState(); state.oblivionCharges += 1;
+      saveState(); renderPlayArea();
+      showModal({ title: '🧪 Склянка Судьбы', text: 'Все эликсиры собраны — получено +1 «Отвар Забвения»!' });
+    }
+  } else if (chestType === 'chaos') {
+    if (Math.random() < 0.55) {
+      const pool = [].concat(GAME_DATA.stickers.companions, GAME_DATA.stickers.artifacts).filter(s => !state.ownedStickers.includes(s.id));
+      if (pool.length > 0) {
+        const item = pool[Math.floor(Math.random() * pool.length)];
+        state.ownedStickers.push(item.id);
+        saveState(); renderPlayArea();
+        showModal({ title: '🎲 Удача Ларца Хаоса!', text: 'Получен трофей: «' + item.name + '»!' });
+      } else {
+        state.blood += 5; saveState(); renderPlayArea();
+        showModal({ title: '🎲 Удача Ларца Хаоса!', text: 'В сундуке оказалось +5 Капель Крови!' });
+      }
+    } else {
+      const curses = [
+        { title: 'Проклятие Жадности Алхимика', task: 'Следующую карту крась строго с конца палитры к началу (от последних букв/цифр к 1)!', rewardType: 'blood', rewardVal: 2, rewardText: '+2 🩸 за снятие проклятия' },
+        { title: 'Слепота Алхимика', task: 'Следующую карту раскрашивай вслепую — ни разу не подглядывая в образец-превью!', rewardType: 'mark', rewardVal: 2, rewardText: '+2 ⚜️ за снятие проклятия' },
+        { title: 'Оковы Порядка', task: 'На следующей карте каждый выбранный цвет закрывай до самого конца по всему листу!', rewardType: 'blood', rewardVal: 2, rewardText: '+2 🩸 за снятие проклятия' },
+        { title: 'Печать Сгущающейся Тьмы', task: 'На следующей карте первыми закрась все самые тёмные оттенки!', rewardType: 'blood', rewardVal: 2, rewardText: '+2 🩸 за снятие проклятия' },
+        { title: 'Лихорадка Мелких Деталей', task: 'На следующей карте сперва закрой все самые мелкие точки и блики!', rewardType: 'mark', rewardVal: 2, rewardText: '+2 ⚜️ за снятие проклятия' },
+        { title: 'Зеркальный Сдвиг', task: 'Следующую карту крась строго от внешних краёв листа к центру!', rewardType: 'blood', rewardVal: 2, rewardText: '+2 🩸 за снятие проклятия' }
+      ];
+      const cCurse = curses[Math.floor(Math.random() * curses.length)];
+      state.activeAura = { roll: '☠️', title: cCurse.title, task: cCurse.task, rewardType: cCurse.rewardType, rewardVal: cCurse.rewardVal, rewardText: cCurse.rewardText };
+      saveState(); renderPlayArea();
+      showModal({ title: '☠️ Ловушка Ларца Хаоса!', text: 'Наложено «' + cCurse.title + '»:\n\n' + cCurse.task });
+    }
+  }
+}
+
+function failOrSkipCard() {
+  state.activePenalty = GAME_DATA.penalties[Math.floor(Math.random() * GAME_DATA.penalties.length)];
+  state.activeCard = null; state.activeAnomaly = null; state.diceRoll = null; state.activeAura = null;
+  justDrawn = true; playSfx('fail'); saveState(); renderPlayArea();
+}
+
+function completePenalty() {
+  if (!state.activePenalty) return;
+  if (state.activePenalty.rewardType === 'blood') state.blood += state.activePenalty.rewardVal;
+  if (state.activePenalty.rewardType === 'mark') state.marks += state.activePenalty.rewardVal;
+  state.activePenalty = null; playSfx('coin'); saveState(); renderPlayArea();
+}
+function completeActiveCard() {
+  if (!state.activeCard) return;
+  const c = state.activeCard.data, isBoss = state.activeCard.type === 'boss';
+  showModal({
+    title: 'Запись в Летопись', text: 'Укажи раскраску и страницу, на которой выполнено задание:',
+    hasInput: true, defaultVal: 'Книга / Стр. ', showCancel: true, okText: 'Завершить',
+    onOk: function(val) {
+      const bookNote = (val && val.trim()) ? val.trim() : 'Без указания страницы';
+      if (!state.journal) state.journal = [];
+      state.journal.unshift({ date: new Date().toLocaleDateString('ru-RU'), card: isBoss ? ('Босс ' + c.code + ': ' + c.title) : ('Акт ' + state.act + ' • Карта № ' + c.id + ': ' + c.title), book: bookNote, reward: c.rewardText });
+      if (!isBoss) {
+        if (!state.completedCards.includes(c.id)) state.completedCards.push(c.id);
+        let gain = (c.blood || 1);
+        if (state.doubleNextCard) { gain *= 2; state.doubleNextCard = false; }
+        state.blood += gain;
+        if (c.mark) state.marks += c.mark;
+        if (c.sticker) { if (!state.ownedStickers.includes(c.sticker)) state.ownedStickers.push(c.sticker); else state.blood += 2; }
+      } else {
+        if (!state.defeatedBosses.includes(c.id)) state.defeatedBosses.push(c.id);
+        state.blood += 2;
+        const seal = 'seal_' + Math.min(5, state.defeatedBosses.length);
+        if (!state.ownedStickers.includes(seal)) state.ownedStickers.push(seal);
+      }
+      if (state.activeAnomaly) {
+        if (state.activeAnomaly.rewardType === 'blood') state.blood += state.activeAnomaly.rewardVal;
+        if (state.activeAnomaly.rewardType === 'mark') state.marks += state.activeAnomaly.rewardVal;
+      }
+      if (state.activeAura) {
+        if (state.activeAura.rewardType === 'blood') state.blood += state.activeAura.rewardVal;
+        if (state.activeAura.rewardType === 'mark') state.marks += state.activeAura.rewardVal;
+      }
+      if (state.activeHunter && Date.now() <= state.activeHunter.expiresAt) { grantHunterReward(state.activeHunter.data); state.activeHunter = null; }
+      state.activeCard = null; state.activeAnomaly = null; state.diceRoll = null; state.activeAura = null;
+      spawnMerchantChance(); playSfx('coin'); saveState(); renderPlayArea(); checkVictoryCondition();
+    }
+  });
+}
+
+function renderLore() {
+  if (typeof GAME_DATA === 'undefined' || !GAME_DATA.lore) return;
+  document.getElementById('lore-intro').innerText = GAME_DATA.lore.intro;
+  document.getElementById('lore-act-text').innerText = GAME_DATA.lore.acts[state.act] || '';
+  const imgArea = document.getElementById('hero-img-area'); imgArea.innerHTML = '';
+  const heroFile = (state.blood >= 15 || state.victoryShown) ? 'morvenna_dragon' : 'morvenna';
+  imgArea.appendChild(makeImgBox(heroFile, '🧛‍♀️🐉'));
+  const epBtn = document.getElementById('btn-epilogue');
+  if (epBtn) epBtn.style.display = state.victoryShown ? 'flex' : 'none';
+}
+
+function renderPlayArea() {
+  const penArea = document.getElementById('penalty-area');
+  const cardArea = document.getElementById('active-card-area');
+  const auraArea = document.getElementById('aura-area');
+  const anomArea = document.getElementById('anomaly-area');
+  penArea.innerHTML = ''; cardArea.innerHTML = ''; auraArea.innerHTML = ''; anomArea.innerHTML = '';
+  const animCls = justDrawn ? ' card-draw-anim' : '';
+  justDrawn = false;
+
+  const merchArea = document.getElementById('merchant-area');
+  if (merchArea) {
+    merchArea.innerHTML = '';
+    if (state.merchantActive) {
+      const mBox = el('div', 'game-card card-draw-anim');
+      mBox.style.borderColor = '#e67e22';
+      mBox.style.background = 'linear-gradient(180deg, #2b1d14 0%, #18141e 100%)';
+      const mBdg = el('span', 'card-badge', '⛺ ТАЙНЫЙ ТОРГОВЕЦ • ШАНС 35%');
+      mBdg.style.color = '#f39c12';
+      mBox.appendChild(mBdg);
+      mBox.appendChild(el('div', 'card-title', 'Лавка Бродячего Алхимика'));
+      mBox.appendChild(makeImgBox('merchant', '🧙‍♂️'));
+      mBox.appendChild(el('div', 'story-box', '«Псс, полукровка... Выбери любой из трёх запечатанных ларцов за 2 Знака Инквизиции ⚜️!»'));
+      const cGrid = el('div', 'chests-grid');
+      const items = [
+        { type: 'blood', img: 'chest_eclipse', icon: '🔮', name: 'Шкатулка Затмения', desc: 'Сброс + x2 награда' },
+        { type: 'potion', img: 'chest_potion', icon: '🧪', name: 'Склянка Судьбы', desc: 'Случайное Зелье' },
+        { type: 'chaos', img: 'chest_chaos', icon: '🎲', name: 'Ларец Хаоса', desc: 'Трофей или Проклятие' }
+      ];
+      items.forEach(ch => {
+        const card = el('div', 'chest-card');
+        card.appendChild(makeImgBox(ch.img, ch.icon));
+        card.appendChild(el('div', 'chest-name', ch.name));
+        card.appendChild(el('div', 'chest-desc', ch.desc));
+        card.onclick = () => buyMerchantChest(ch.type);
+        cGrid.appendChild(card);
+      });
+      mBox.appendChild(cGrid);
+      const bClose = el('button', 'btn btn-dark btn-sm', '✕ Прогнать торговца');
+      bClose.onclick = function() { state.merchantActive = false; saveState(); renderPlayArea(); };
+      mBox.appendChild(bClose);
+      merchArea.appendChild(mBox);
+    }
+  }
+
+  checkHunterTimeout();
+  const huntArea = document.getElementById('hunter-area');
+  if (huntArea) {
+    huntArea.innerHTML = '';
+    if (state.activeHunter) {
+      const h = state.activeHunter.data;
+      const msLeft = Math.max(0, state.activeHunter.expiresAt - Date.now());
+      const hrs = Math.floor(msLeft / 3600000);
+      const mins = Math.floor((msLeft % 3600000) / 60000);
+      const hBox = el('div', 'game-card card-draw-anim');
+      hBox.style.borderColor = '#e74c3c';
+      hBox.style.background = 'linear-gradient(180deg, #2e1418 0%, #18141e 100%)';
+      const hBdg = el('span', 'card-badge', '⚔️ ПОГОНЯ ОРДЕНА • ОСТАЛОСЬ ' + hrs + ' Ч. ' + mins + ' МИН.');
+      hBdg.style.color = '#ff768e';
+      hBox.appendChild(hBdg);
+      hBox.appendChild(el('div', 'card-title', h.name + ' — ' + h.title));
+      hBox.appendChild(makeImgBox('hunter_' + h.id, '⚔️'));
+      hBox.appendChild(el('div', 'story-box', h.desc));
+      hBox.appendChild(el('div', 'reward-tag', 'Награда за победу в срок: ' + h.rewText));
+      const bBribe = el('button', 'btn btn-dark btn-sm', '🌑 Откупиться тенями (1 ⚜️ — прогнать)');
+      bBribe.onclick = bribeHunter;
+      hBox.appendChild(bBribe);
+      huntArea.appendChild(hBox);
+    }
+  }
+  if (state.activePenalty) {
+    const p = state.activePenalty;
+    const box = el('div', 'game-card penalty' + animCls);
+    const bdg = el('span', 'card-badge', '💀 ШТРАФ • ' + p.code);
+    bdg.style.color = '#ff768e';
+    box.appendChild(bdg);
+    box.appendChild(el('div', 'card-title', p.title));
+    box.appendChild(makeImgBox('penalty_' + p.id, '⛓️'));
+    box.appendChild(el('div', 'story-box', p.story));
+    box.appendChild(el('div', 'task-box', 'Искупление: ' + p.task));
+    box.appendChild(el('div', 'reward-tag', 'Награда: ' + p.rewardText));
+    const btn = el('button', 'btn btn-primary', '✅ Искупить вину');
+    btn.onclick = completePenalty;
+    box.appendChild(btn); penArea.appendChild(box);
+    return;
+  }
+
+  if (!state.activeCard) {
+    const box = el('div', 'game-card');
+    box.style.textAlign = 'center'; box.style.padding = '28px 16px';
+    const p = el('p', '', 'Нажми на колоду сверху или вытяни карту Акта ' + state.act + '.');
+    p.style.color = 'var(--muted)'; p.style.marginBottom = '14px'; p.style.fontSize = '14px';
+    const btn = el('button', 'btn btn-primary', '🔮 Вытянуть карту Акта ' + state.act);
+    btn.onclick = drawQuestCard;
+    box.appendChild(p); box.appendChild(btn); cardArea.appendChild(box);
+    return;
+  }
+
+  const isBoss = state.activeCard.type === 'boss', d = state.activeCard.data;
+  const imgPrefix = isBoss ? 'boss_' + d.id : 'card_' + d.id;
+  const badge = isBoss ? '👹 БОСС • ' + d.code : 'АКТ ' + state.act + ' • КАРТА № ' + d.id;
+  const cBox = el('div', 'game-card' + (isBoss ? ' boss' : '') + animCls);
+  cBox.appendChild(el('span', 'card-badge', badge));
+  cBox.appendChild(el('div', 'card-title', d.title));
+  cBox.appendChild(makeImgBox(imgPrefix, isBoss ? '👹' : '🕯️'));
+  cBox.appendChild(el('div', 'story-box', d.story));
+  cBox.appendChild(el('div', 'task-box', 'Условие: ' + d.task));
+  cBox.appendChild(el('div', 'reward-tag', 'Награда: ' + d.rewardText));
+  const grid = el('div', 'btn-grid'); grid.style.marginBottom = '0';
+  const bOk = el('button', 'btn btn-gold', '✅ Завершить'); bOk.onclick = completeActiveCard;
+  const bFail = el('button', 'btn btn-danger', '💀 Провал'); bFail.onclick = failOrSkipCard;
+  grid.appendChild(bOk); grid.appendChild(bFail); cBox.appendChild(grid);
+
+  ensureBonusState();
+  const bonusWrap = el('div', '');
+  bonusWrap.style.marginTop = '8px'; bonusWrap.style.display = 'flex';
+  bonusWrap.style.flexDirection = 'column'; bonusWrap.style.gap = '6px';
+  function addBonusBtn(text, fn) {
+    const b = el('button', 'btn btn-indigo btn-sm', text);
+    b.onclick = fn; bonusWrap.appendChild(b);
+  }
+  if (!isBoss) {
+    if (state.ownedStickers.includes('nox') && !state.usedActAbilities['nox_' + state.act]) addBonusBtn('🐦 Ворон Нокс: Заменить карту (1/Акт)', () => useFreeSkip('nox', 'Ворон Нокс'));
+    if (state.ownedStickers.includes('vex') && !state.usedActAbilities['vex_' + state.act]) addBonusBtn('🐱 Кот Векс: Выбрать из 3 карт (1/Акт)', useVexPickThree);
+    if (state.ownedStickers.includes('grimoire') && !state.usedActAbilities['grimoire_' + state.act]) addBonusBtn('📖 Гримуар Миров: Засчитать готовую работу (1/Акт)', useGrimoireOldArt);
+    if (state.unlockedSkills.includes('v2') && !state.usedActAbilities['v2_' + state.act]) addBonusBtn('🌀 Гипноз: Сменить карту (1/Акт)', () => useFreeSkip('v2', 'Гипноз'));
+    if (state.unlockedSkills.includes('v4') && !state.usedActAbilities['v4_' + state.act]) addBonusBtn('🦇 Жажда Бессмертной: Начатый лист = 2 карты (1/Акт)', () => useDoubleCardBonus('v4'));
+    if (state.unlockedSkills.includes('d5') && !state.usedActAbilities['d5_' + state.act]) addBonusBtn('🔥 Истинное Пламя: Сложный лист = 2 карты (1/Акт)', () => useDoubleCardBonus('d5'));
+    if (state.oblivionCharges > 0) addBonusBtn('🧪 Отвар Забвения: Сбросить без штрафа (ост. ' + state.oblivionCharges + ')', () => useFreeSkip('oblivion', 'Отвар Забвения'));
+    if (state.basiliskCharges > 0) addBonusBtn('💧 Слеза Василиска: Засчитать при 50% (ост. ' + state.basiliskCharges + ')', useBasiliskFinish);
+    if (state.poisonCharges > 0 && !state.doubleNextCard) addBonusBtn('☠️ Яд Инквизитора: Удвоить награду карты (x2 🩸)', usePoisonDouble);
+  } else {
+    if (state.unlockedSkills.includes('d3') && !state.stormWingUsed && d.id !== 5 && d.id !== 15) addBonusBtn('🐉 Крылья Бури: Пропустить Босса без штрафа', () => useFreeSkip('d3', 'Крылья Бури'));
+  }
+  if (bonusWrap.children.length > 0) cBox.appendChild(bonusWrap);
+  cardArea.appendChild(cBox);
+
+  if (state.activeAura) {
+    const au = state.activeAura;
+    const auBox = el('div', 'game-card' + animCls);
+    auBox.style.borderColor = '#9b59b6';
+    auBox.appendChild(el('span', 'card-badge', '✨ АУРА ЛОКАЦИИ • КУБИК ' + au.roll));
+    auBox.appendChild(el('div', 'card-title', au.title));
+    auBox.appendChild(el('div', 'task-box', au.task));
+    auBox.appendChild(el('div', 'reward-tag', 'Бонус: ' + au.rewardText));
+    const cancelAu = el('button', 'btn btn-dark btn-sm', '✕ Снять Ауру (без награды)');
+    cancelAu.style.marginTop = '8px';
+    cancelAu.onclick = function() { state.activeAura = null; saveState(); renderPlayArea(); };
+    auBox.appendChild(cancelAu);
+    auraArea.appendChild(auBox);
+  }
+
+  if (state.activeAnomaly) {
+    const a = state.activeAnomaly;
+    const aBox = el('div', 'game-card anomaly' + animCls);
+    const aBdg = el('span', 'card-badge', '🎲 АНОМАЛИЯ • ' + a.code);
+    aBdg.style.color = '#82aaff';
+    aBox.appendChild(aBdg);
+    aBox.appendChild(el('div', 'card-title', a.title));
+    aBox.appendChild(makeImgBox(a.imgPrefix || ('anomaly_' + a.id), '🎲'));
+    aBox.appendChild(el('div', 'task-box', a.task));
+    const dBox = el('div', 'dice-box');
+    const info = el('div');
+    const t1 = el('div', '', 'БРОСОК КОСТИ БЕЗДНЫ');
+    t1.style.fontSize = '11px'; t1.style.color = '#82aaff'; t1.style.fontWeight = '700';
+    const t2 = el('div', '', 'Награда: ' + a.rewardText);
+    t2.style.fontSize = '12px'; t2.style.color = 'var(--muted)';
+    info.appendChild(t1); info.appendChild(t2); dBox.appendChild(info);
+    const dv = el('div', 'dice-val' + (animCls ? ' dice-spin-anim' : ''), state.diceRoll);
+    dBox.appendChild(dv); aBox.appendChild(dBox);
+    const cancelAnom = el('button', 'btn btn-dark btn-sm', '✕ Снять Аномалию (без награды)');
+    cancelAnom.style.marginTop = '8px';
+    cancelAnom.onclick = function() { state.activeAnomaly = null; state.diceRoll = null; saveState(); renderPlayArea(); };
+    aBox.appendChild(cancelAnom);
+    anomArea.appendChild(aBox);
+  }
+}
+function renderAltar() {
+  if (typeof GAME_DATA === 'undefined') return;
+  const sealsGrid = document.getElementById('grid-seals');
+  sealsGrid.innerHTML = '';
+  let count = 0;
+
+  function attachIcon(slot, baseName) {
+    const img = document.createElement('img');
+    const exts = ['.png', '.jpg', '.jpeg', '.webp'];
+    let idx = 0;
+    img.src = baseName + exts[idx] + '?v=' + Date.now();
+    img.onerror = function() {
+      idx++;
+      if (idx < exts.length) this.src = baseName + exts[idx] + '?v=' + Date.now();
+      else this.style.display = 'none';
+    };
+    slot.appendChild(img);
+  }
+
+  for (let i = 1; i <= 5; i++) {
+    const id = 'seal_' + i, owned = state.ownedStickers.includes(id);
+    if (owned) count++;
+    const item = el('div', 'sticker-item' + (owned ? '' : ' locked'));
+    const slot = el('div', 'sticker-slot' + (owned ? ' owned' : ''));
+    if (owned) attachIcon(slot, id);
+    else slot.appendChild(el('span', 'sticker-lock', '🔒'));
+    item.appendChild(slot);
+    item.appendChild(el('div', 'sticker-name', owned ? 'Печать ' + i : 'Осколок ' + i));
+    sealsGrid.appendChild(item);
+  }
+  document.getElementById('seals-count').innerText = count;
+
+  ['companions', 'artifacts', 'potions'].forEach(cat => {
+    const grid = document.getElementById('grid-' + cat);
+    grid.innerHTML = '';
+    GAME_DATA.stickers[cat].forEach(st => {
+      const owned = state.ownedStickers.includes(st.id), used = state.usedPotions.includes(st.id);
+      const item = el('div', 'sticker-item' + (owned ? '' : ' locked'));
+      const slot = el('div', 'sticker-slot' + (owned ? ' owned' : '') + (used ? ' used' : ''));
+      if (owned) attachIcon(slot, st.id);
+      else slot.appendChild(el('span', 'sticker-lock', '🔒'));
+      item.appendChild(slot);
+      item.appendChild(el('div', 'sticker-name', owned ? st.name : 'Скрыто'));
+      item.onclick = () => clickSticker(cat, st.id, st.name, st.desc);
+      grid.appendChild(item);
+    });
+  });
+}
+
+function clickSticker(cat, id, name, desc) {
+  if (!state.ownedStickers.includes(id)) {
+    showModal({ title: name, text: 'Трофей ещё не открыт.\nБонус: ' + desc });
+    return;
+  }
+  if (cat === 'potions' && !state.usedPotions.includes(id)) {
+    showModal({
+      title: 'Выпить эликсир?', text: 'Выпить «' + name + '»?\nЭффект: ' + desc,
+      showCancel: true, okText: 'Выпить',
+      onOk: function() {
+        ensureBonusState();
+        state.usedPotions.push(id);
+        if (id === 'oblivion') state.oblivionCharges += 2;
+        if (id === 'basilisk') state.basiliskCharges += 1;
+        if (id === 'poison') state.poisonCharges += 1;
+        if (id === 'nectar') state.blood += 2;
+        if (id === 'chaos') {
+          const missC = GAME_DATA.stickers.companions.filter(s => !state.ownedStickers.includes(s.id));
+          const missA = GAME_DATA.stickers.artifacts.filter(s => !state.ownedStickers.includes(s.id));
+          if (missC.length) state.ownedStickers.push(missC[Math.floor(Math.random() * missC.length)].id);
+          if (missA.length) state.ownedStickers.push(missA[Math.floor(Math.random() * missA.length)].id);
+        }
+        if (id === 'phoenix') {
+          const prev = state.usedPotions.find(p => p !== 'phoenix');
+          if (prev) state.usedPotions = state.usedPotions.filter(p => p !== prev);
+        }
+        playSfx('coin'); saveState(); renderAltar(); renderPlayArea();
+      }
+    });
+  } else {
+    showModal({ title: name, text: 'Эффект: ' + desc });
+  }
+}
+
+function renderLog() {
+  if (!state.journal) state.journal = [];
+  const list = document.getElementById('log-list');
+  list.innerHTML = '';
+  if (!state.journal.length) {
+    const empty = el('p', '', 'Летопись пока пуста. Заверши первую карту на столе или добавь запись вручную!');
+    empty.style.color = 'var(--muted)'; empty.style.fontSize = '13px'; empty.style.textAlign = 'center'; empty.style.padding = '20px';
+    list.appendChild(empty);
+    return;
+  }
+  state.journal.forEach(function(item, index) {
+    const row = el('div', 'log-item');
+    row.appendChild(el('div', 'log-meta', item.date + (item.reward ? ' • ' + item.reward : '')));
+    row.appendChild(el('div', 'log-title', item.card));
+    row.appendChild(el('div', 'log-book', '🎨 ' + item.book));
+    const del = el('button', 'log-del', '✕');
+    del.onclick = function() {
+      showModal({
+        title: 'Удаление записи', text: 'Удалить эту запись из Летописи?',
+        showCancel: true, okText: 'Удалить',
+        onOk: function() { state.journal.splice(index, 1); saveState(); renderLog(); }
+      });
+    };
+    row.appendChild(del); list.appendChild(row);
+  });
+}
+
+function addManualLog() {
+  const cardVal = document.getElementById('manual-card').value.trim();
+  const bookVal = document.getElementById('manual-book').value.trim();
+  if (!cardVal || !bookVal) { showModal({ text: 'Заполни оба поля!' }); return; }
+  if (!state.journal) state.journal = [];
+  state.journal.unshift({ date: new Date().toLocaleDateString('ru-RU'), card: cardVal, book: bookVal, reward: 'Ручная запись' });
+  document.getElementById('manual-card').value = '';
+  document.getElementById('manual-book').value = '';
+  saveState(); renderLog();
+}
+function renderSkills() {
+  if (typeof GAME_DATA === 'undefined') return;
+  ['vampire', 'dragon'].forEach(branch => {
+    const wrap = document.getElementById('skills-' + branch);
+    wrap.innerHTML = '';
+    GAME_DATA.skills[branch].forEach(sk => {
+      const unlocked = state.unlockedSkills.includes(sk.id);
+      const realCost = state.ownedStickers.includes('crown') ? Math.max(1, sk.cost - 1) : sk.cost;
+      const card = el('div', 'skill-card' + (unlocked ? ' unlocked' : ''));
+      const info = el('div', 'skill-info');
+      info.appendChild(el('h4', '', sk.name + ' (' + realCost + ' 🩸)'));
+      info.appendChild(el('p', '', sk.desc));
+      card.appendChild(info);
+      if (unlocked) {
+        const ok = el('span', '', '✔');
+        ok.style.color = 'var(--gold)'; ok.style.fontSize = '12px'; ok.style.fontWeight = '700';
+        card.appendChild(ok);
+      } else {
+        const btn = el('button', 'btn btn-gold btn-sm', 'Открыть');
+        btn.style.width = 'auto'; btn.style.padding = '6px 10px';
+        btn.onclick = () => buySkill(sk.id, realCost);
+        card.appendChild(btn);
+      }
+      wrap.appendChild(card);
+    });
+  });
+}
+
+function buySkill(id, cost) {
+  if (state.blood < cost) { showModal({ text: 'Недостаточно Капель Крови! Нужно: ' + cost + ' 🩸' }); return; }
+  state.blood -= cost; state.unlockedSkills.push(id); playSfx('coin'); saveState(); renderSkills();
+}
+
+function exchangeMarks() {
+  if (state.marks < 3) { showModal({ text: 'Нужно минимум 3 Знака Инквизиции ⚜️ для обмена!' }); return; }
+  const all = [].concat(GAME_DATA.stickers.companions, GAME_DATA.stickers.artifacts, GAME_DATA.stickers.potions);
+  const missing = all.filter(s => !state.ownedStickers.includes(s.id));
+  if (!missing.length) { showModal({ text: 'Все трофеи уже собраны!' }); return; }
+  const chosen = missing[Math.floor(Math.random() * missing.length)];
+  state.marks -= 3; state.ownedStickers.push(chosen.id); playSfx('coin'); saveState();
+  showModal({ title: 'Обмен совершён', text: 'Получен трофей: «' + chosen.name + '»!' });
+  renderAltar(); checkVictoryCondition();
+}
+
+function checkVictoryCondition() {
+  if (state.victoryShown) return;
+  let seals = 0;
+  for (let i = 1; i <= 5; i++) {
+    if (state.ownedStickers.includes('seal_' + i)) seals++;
+  }
+  const cCount = GAME_DATA.stickers.companions.filter(s => state.ownedStickers.includes(s.id)).length;
+  const aCount = GAME_DATA.stickers.artifacts.filter(s => state.ownedStickers.includes(s.id)).length;
+  const pCount = GAME_DATA.stickers.potions.filter(s => state.ownedStickers.includes(s.id)).length;
+  if ((seals >= 5 && cCount >= 4 && aCount >= 4 && pCount >= 4) || state.completedCards.includes(165)) {
+    state.victoryShown = true; saveState(); openVictoryScreen();
+  }
+}
+
+function openVictoryScreen() {
+  document.getElementById('v-cards').innerText = state.completedCards.length;
+  document.getElementById('v-bosses').innerText = state.defeatedBosses.length;
+  document.getElementById('v-blood').innerText = state.blood;
+  const vImg = document.getElementById('victory-img-area');
+  vImg.innerHTML = '';
+  const box = makeImgBox('morvenna_dragon', '👑🐉');
+  box.style.aspectRatio = '3/4';
+  vImg.appendChild(box);
+  document.getElementById('victory-modal').classList.add('open');
+  renderLore();
+}
+
+function closeVictoryScreen() { document.getElementById('victory-modal').classList.remove('open'); }
+
+function startNewGamePlus() {
+  closeVictoryScreen(); selectAct(6); goToTable();
+  showModal({ title: 'Новая Игра+ открыта!', text: 'Добро пожаловать в Тайный Акт VI «Трон Затмения». Все трофеи и навыки сохранены!' });
+}
+
+function exportSave() {
+  const code = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+  if (navigator.clipboard) navigator.clipboard.writeText(code);
+  showModal({ title: 'Код сохранения скопирован', text: 'Сохрани этот код в заметках:\n\n' + code });
+}
+
+function importSave() {
+  showModal({
+    title: 'Загрузить прогресс', text: 'Вставь сохранённый код прогресса:',
+    hasInput: true, showCancel: true, okText: 'Загрузить',
+    onOk: function(code) {
+      if (!code) return;
+      try {
+        state = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+        saveState(); renderLore(); renderPlayArea();
+        showModal({ text: 'Прогресс успешно загружен!' });
+      } catch (e) { showModal({ text: 'Ошибка: неверный код сохранения.' }); }
+    }
+  });
+}
+
+function resetGame() {
+  showModal({
+    title: 'Новая игра',
+    text: 'Точно начать новую игру? Весь текущий прогресс, штрафы, трофеи и записи в Летописи будут очищены!',
+    showCancel: true, okText: 'Сбросить всё',
+    onOk: function() {
+      localStorage.removeItem('morvenna_save_v1');
+      state = {
+        act: 1, blood: 0, marks: 0, completedCards: [], defeatedBosses: [],
+        activeCard: null, activeAnomaly: null, diceRoll: null, activeAura: null, activePenalty: null,
+        ownedStickers: [], usedPotions: [], unlockedSkills: [], journal: [],
+        usedActAbilities: {}, oblivionCharges: 0, basiliskCharges: 0, poisonCharges: 0,
+        stormWingUsed: false, doubleNextCard: false, merchantActive: false, activeHunter: null, seenHunters: []
+      };
+      saveState(); selectAct(1); renderAltar(); renderSkills(); renderLog();
+      showModal({ title: 'Гримуар очищен', text: 'Новая история начинается в Акте I.' });
+    }
+  });
+}
+
+loadBgImage('splash-img', 'cover');
+loadBgImage('tab-play', 'table_bg');
+document.getElementById('sound-toggle').innerText = soundEnabled ? '🔊' : '🔇';
+updateHeader();
+renderLore();
+renderPlayArea();
+</script>
+</body>
+</html>
