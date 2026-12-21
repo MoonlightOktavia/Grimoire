@@ -616,7 +616,8 @@ function drawQuestCard() {
   let pool = [];
   if (state.act === 6) {
     if (!GAME_DATA.act6) { showModal({ text: 'Блок act6 не найден в data.js!' }); return; }
-    pool = GAME_DATA.act6.filter(q => !state.completedCards.includes(q.id));
+        pool = GAME_DATA.quests.filter(q => ((q.id >= minId && q.id <= maxId) || (q.id >= 166 && q.id <= 175)) && !state.completedCards.includes(q.id));
+
   } else {
     const minId = (state.act - 1) * 30 + 1, maxId = state.act * 30;
     pool = GAME_DATA.quests.filter(q => q.id >= minId && q.id <= maxId && !state.completedCards.includes(q.id));
