@@ -395,7 +395,7 @@ let state = JSON.parse(localStorage.getItem('morvenna_save_v1')) || {
   completedCards: [], defeatedBosses: [],
   activeCard: null, activeAnomaly: null, diceRoll: null, activeAura: null, activePenalty: null,
   ownedStickers: [], usedPotions: [], unlockedSkills: [], journal: []
-};
+}
 
 function ensureBonusState() {
   if (!state.usedActAbilities) state.usedActAbilities = {};
